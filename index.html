@@ -125,7 +125,27 @@ input[type=checkbox],input[type=radio]{width:24px;height:24px;accent-color:var(-
 .galeria button{border:0;padding:0;border-radius:12px;overflow:hidden;background:var(--campo);position:relative}
 .galeria button:first-child{grid-row:1/3}
 .galeria svg{width:100%;height:100%}
-.galeria span{position:absolute;left:10px;bottom:10px;background:#0f231ed9;color:#fff;font-size:14px;padding:4px 10px;border-radius:6px}
+.galeria .rotulo{position:absolute;left:10px;bottom:10px;background:#0f231ed9;color:#fff;font-size:14px;padding:4px 10px;border-radius:6px}
+.galeria.com-video{grid-template-columns:2fr 1fr minmax(0,.98fr)}
+.galeria .tv{grid-column:3;grid-row:1/3}
+.play{position:absolute;inset:0;display:grid;place-items:center}
+.play::before{content:"";width:68px;height:68px;border-radius:50%;background:#0f231ed9;grid-area:1/1}
+.play::after{content:"";grid-area:1/1;margin-left:6px;border-left:22px solid #fff;border-top:14px solid transparent;border-bottom:14px solid transparent}
+.palco{position:relative;height:min(60vh,600px);border-radius:14px;overflow:hidden;background:var(--verde3);display:grid;place-items:center;touch-action:pan-y pinch-zoom}
+.palco>svg{width:auto;height:auto;max-width:100%;max-height:100%;aspect-ratio:4/3}
+.seta{position:absolute;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;border:2px solid #fff;background:#0f231ed9;color:#fff;font-size:30px;line-height:1;padding:0 0 4px;z-index:2}
+.seta:hover{background:var(--verde)}
+.seta.ant{left:12px}.seta.prox{right:12px}
+.pausar{position:absolute;right:10px;top:10px;min-height:44px;border:0;border-radius:8px;background:#0f231ed9;color:#fff;font-weight:600;padding:8px 14px;z-index:1}
+.video{position:relative;aspect-ratio:9/16;height:100%;overflow:hidden}
+.video .q{position:absolute;inset:0;opacity:0;animation:quadro 20s linear infinite}
+.video .q svg{width:100%;height:100%;animation:passeio 5s ease-in-out infinite alternate}
+.video .q b{position:absolute;left:14px;bottom:26px;background:#0f231ed9;color:#fff;font-size:16px;padding:5px 12px;border-radius:7px}
+.video i{position:absolute;left:0;bottom:0;height:7px;width:100%;background:var(--ouro);transform-origin:left;animation:barra 20s linear infinite}
+.video.pausa *{animation-play-state:paused}
+@keyframes quadro{0%{opacity:0}2%,25%{opacity:1}27%,100%{opacity:0}}
+@keyframes passeio{from{transform:scale(1.02)}to{transform:scale(1.14)}}
+@keyframes barra{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .duas{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:clamp(28px,4vw,60px);align-items:start}
 .bloco{padding:28px 0;border-top:1px solid var(--linha)}
 .bloco:first-child{border-top:0;padding-top:0}
@@ -220,7 +240,11 @@ dialog.larga{max-width:min(1000px,calc(100vw - 28px))}
   .marca{font-size:21px;gap:8px}.marca svg{width:38px}
   .galeria{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:2fr 1fr;height:380px}
   .galeria button:first-child{grid-row:1;grid-column:1/-1}
-  .galeria button:not(:first-child) span{display:none}
+  .galeria button:not(:first-child):not(.tv) .rotulo{display:none}
+  .galeria.com-video{grid-template-columns:repeat(3,minmax(0,1fr));height:430px}
+  .galeria .tv{grid-column:auto;grid-row:auto}
+  .play::before{width:50px;height:50px}.play::after{border-left-width:16px;border-top-width:10px;border-bottom-width:10px;margin-left:4px}
+  .galeria .tv .rotulo{left:6px;bottom:6px;font-size:13px;padding:3px 7px}
   .itens,.opcoes{grid-template-columns:minmax(0,1fr)}
   .fotos{grid-template-columns:repeat(2,minmax(0,1fr))}
   .acoes .bt{flex:1 1 100%}
@@ -355,6 +379,21 @@ const parcela = (v, n) => n === 1 ? v : cent(v * JUROS_EXEMPLO / (1 - (1 + JUROS
 const nota = (t, x) => `<aside class="nota"><b>${t}</b>${x}</aside>`;
 const fotosDe = c => [[c.cena, c.pal, `${c.nome}, vista de fora`, 'Frente'], [c.itens.includes('represa') || c.cena === 'mirante' ? 'vista' : 'gourmet', c.pal, 'Vista', c.itens.includes('represa') || c.cena === 'mirante' ? 'Vista' : 'Área gourmet'], ['quarto', c.pal, 'Quarto do casal', 'Quarto']];
 
+const quadros = c => { const f = fotosDe(c); return [...f, f.some(x => x[0] === 'gourmet') ? [c.cena, 'manha', c.nome, 'De manhã'] : ['gourmet', c.pal, 'Área gourmet', 'Área gourmet']]; };
+const filme = c => { const parado = matchMedia('(prefers-reduced-motion:reduce)').matches; return `<div class="video ${parado ? 'pausa' : ''}" id="video"><div role="img" aria-label="Vídeo de exemplo: ${c.nome}, com 20 segundos">${quadros(c).map((f, i) => `<div class="q" style="animation-delay:${i * 5 - .4}s">${cena(f[0], f[1], f[2])}<b>${f[3]}</b></div>`).join('')}<i></i></div><button type="button" class="pausar" data-pausa>${parado ? 'Assistir' : 'Pausar'}</button></div>`; };
+/* Janela unica: fotos e, no fim, o video. Setas, teclado e arrastar com o dedo. */
+let V = null;
+function mostra(n) {
+  const f = fotosDe(V.c), t = f.length + 1; V.i = (n + t) % t;
+  $('#palco').firstElementChild.outerHTML = V.i === f.length ? filme(V.c) : cena(f[V.i][0], f[V.i][1], 'Ilustração: ' + f[V.i][2]);
+  $('#conta-foto').textContent = `${V.i + 1} de ${t}: ${V.i === f.length ? 'Vídeo' : f[V.i][3]}`;
+}
+function visor(c, n) {
+  V = { c, i: n };
+  abre(`<h2>${c.nome}</h2><div class="palco" id="palco"><div></div><button type="button" class="seta ant" data-passa="-1" aria-label="Anterior">‹</button><button type="button" class="seta prox" data-passa="1" aria-label="Próxima">›</button></div><div class="acoes" style="justify-content:space-between;flex-wrap:nowrap"><b id="conta-foto" aria-live="polite"></b><button class="bt menor" style="flex:none" data-fecha>Fechar</button></div><p class="suave pequeno">Imagens de exemplo. No site final entram as fotos e o vídeo reais da casa, de até 20 segundos.</p>`, true);
+  mostra(n); $('.seta.prox').focus();
+}
+
 /* ===== Estado (so na memoria, some ao fechar a pagina) ===== */
 const B = { cidade: '', ini: '', fim: '', hosp: 2, itens: new Set() };
 const R = {};
@@ -434,12 +473,12 @@ function inicio() {
 <section class="band escuro" id="como"><div class="dentro">
   <h2>Como funciona a reserva</h2>
   <ol class="passos">
-    <li><h3>Você pede as datas</h3><p class="suave">Escolha a casa e envie o pedido. Nada é cobrado nessa hora.</p></li>
-    <li><h3>O anfitrião confirma</h3><p class="suave">Ele tem até 24 horas para responder. Você recebe o aviso por e-mail.</p></li>
-    <li><h3>Você paga pelo site</h3><p class="suave">Por Pix ou cartão em até 10 vezes. Depois disso, o contato do anfitrião aparece.</p></li>
+    <li><h3>Você escolhe as datas</h3><p class="suave">O calendário mostra os dias livres e o preço de cada noite.</p></li>
+    <li><h3>Você paga pelo site</h3><p class="suave">Por Pix ou cartão em até 10 vezes. A reserva é confirmada na hora.</p></li>
+    <li><h3>Você fala com o anfitrião</h3><p class="suave">O contato dele e o endereço da casa aparecem depois do pagamento.</p></li>
     <li><h3>O anfitrião recebe depois</h3><p class="suave">A Dusk só repassa o dinheiro depois da sua chegada na casa.</p></li>
   </ol>
-  <div style="margin-top:24px">${nota('A decidir: o anfitrião confirma antes do pagamento?', 'Sugestão: sim, em até 24 horas. O calendário do Airbnb demora para atualizar, e às vezes a casa é alugada por fora. A outra opção é a reserva na hora, sem confirmação.')}</div>
+  <div style="margin-top:24px">${nota('A decidir: e se a casa for alugada duas vezes?', 'Pode acontecer se o anfitrião esquecer de bloquear os dias ou se alguém reservar no Airbnb antes de ele atualizar, o que leva cerca de 3 horas. Sugestão: o hóspede recebe tudo de volta. Falta definir quem paga a taxa e se a Dusk ajuda a achar outra casa.')}</div>
 </div></section>
 <section class="band"><div class="dentro lado">
   <div class="pessoa"><div class="retrato" aria-hidden="true">L</div><div><h2>Ficou com dúvida? Fale com a Larissa</h2></div></div>
@@ -465,7 +504,7 @@ function casa(c) {
   <a class="voltar" href="#/">‹ Todas as casas</a>
   <h1 tabindex="-1">${c.nome}</h1>
   <p class="fatos"><span>${c.cidade}, ${c.uf}</span><span>${c.tipo}</span><span>Até ${c.hosp} pessoas</span><span>${pl(c.quartos, 'quarto', 'quartos')}</span><span>${pl(c.banh, 'banheiro', 'banheiros')}</span></p>
-  <div class="galeria">${fotosDe(c).map(f => `<button type="button" data-foto="${f[0]}|${f[1]}|${f[3]}" aria-label="Ampliar: ${f[3]}">${cena(f[0], f[1], 'Ilustração: ' + f[2])}<span>${f[3]}</span></button>`).join('')}</div>
+  <div class="galeria com-video">${fotosDe(c).map((f, i) => `<button type="button" data-ver="${i}" aria-label="Ampliar: ${f[3]}">${cena(f[0], f[1], 'Ilustração: ' + f[2])}<span class="rotulo">${f[3]}</span></button>`).join('')}<button type="button" class="tv" data-ver="${fotosDe(c).length}" aria-label="Assistir ao vídeo da casa">${cena(quadros(c)[1][0], 'ouro', 'Ilustração do vídeo')}<span class="play"></span><span class="rotulo">Vídeo</span></button></div>
   <div class="duas"><div>
     <section class="bloco"><h2>Sobre a casa</h2><p style="max-width:65ch">${c.texto}</p></section>
     <section class="bloco"><h2>O que tem na casa</h2><ul class="itens">${c.itens.map(i => `<li>${ico(i)}${NOMES[i]}</li>`).join('')}</ul></section>
@@ -478,8 +517,8 @@ function casa(c) {
 </div></div>
 <div class="fixo" id="fixo"></div>`;
   const pinta = () => {
-    const ok = r.ini && r.fim, k = ok && conta(c, r.ini, r.fim), bt = r.passo === 3 ? 'Ver minha reserva' : r.passo ? 'Continuar pedido' : 'Pedir reserva';
-    $('#lado').innerHTML = `${ok ? `<p><b>${curta(r.ini)} a ${curta(r.fim)}</b></p>` : `<p>A partir de <b style="font-size:22px">${real(c.p[0])}</b> por noite</p>`}${contador('hosp', 'Hóspedes', r.hosp, 1, c.hosp, `Máximo de ${c.hosp}`)}${ok ? linhas(c, r.ini, r.fim) + `<a class="bt" href="#/reserva/${c.id}">${bt}</a>${r.passo ? '' : '<p class="pequeno suave">Você não paga nada agora. Primeiro o anfitrião confirma.</p>'}` : `<button class="bt" data-ir="datas">Escolher datas</button>`}`;
+    const ok = r.ini && r.fim, k = ok && conta(c, r.ini, r.fim), bt = r.passo === 2 ? 'Ver minha reserva' : r.passo ? 'Continuar reserva' : 'Reservar';
+    $('#lado').innerHTML = `${ok ? `<p><b>${curta(r.ini)} a ${curta(r.fim)}</b></p>` : `<p>A partir de <b style="font-size:22px">${real(c.p[0])}</b> por noite</p>`}${contador('hosp', 'Hóspedes', r.hosp, 1, c.hosp, `Máximo de ${c.hosp}`)}${ok ? linhas(c, r.ini, r.fim) + `<a class="bt" href="#/reserva/${c.id}">${bt}</a>${r.passo ? '' : '<p class="pequeno suave">Pagou, está reservado. Não precisa esperar resposta.</p>'}` : `<button class="bt" data-ir="datas">Escolher datas</button>`}`;
     $('#fixo').innerHTML = ok ? `<div><b style="font-size:19px">${real(k.total)}</b><br><span class="pequeno">${pl(k.n, 'noite', 'noites')}</span></div><a class="bt menor" href="#/reserva/${c.id}">${bt}</a>` : `<div class="pequeno">a partir de<br><b style="font-size:19px">${real(c.p[0])}</b></div><button class="bt menor" data-ir="datas">Escolher datas</button>`;
   };
   calendario($('#cal'), c, r, pinta); pinta();
@@ -487,27 +526,24 @@ function casa(c) {
 }
 
 /* ===== Tela 3: reserva ===== */
-const PASSOS = ['Pedido', 'Confirmação', 'Pagamento', 'Reservado'];
+const PASSOS = ['Seus dados', 'Pagamento', 'Reservado'];
 function telaReserva(c) {
   const r = reserva(c.id);
   if (!r.ini || !r.fim) [r.ini, r.fim] = sugere(c);
   const k = conta(c, r.ini, r.fim), topo = t => `<h1 tabindex="-1">${t}</h1>${etapas(PASSOS, r.passo)}<p class="so-celular">${c.nome}, ${curta(r.ini)} a ${curta(r.fim)}<br><b>Total: ${real(k.total)}</b></p>`;
   let corpo;
-  if (r.passo === 0) corpo = `${topo('Pedir reserva')}
+  if (r.passo === 0) corpo = `${topo('Reservar')}
     <form class="formulario" id="f-pedido">
       <div class="dois"><div><label for="r-nome">Seu nome completo</label><input id="r-nome" autocomplete="off" required value="${esc(r.nome)}"></div><div><label for="r-zap">WhatsApp com DDD</label><input id="r-zap" type="tel" inputmode="tel" autocomplete="off" required pattern="[0-9 \\(\\)+\\-]{10,}" title="Digite o número com DDD" placeholder="(43) 90000-0000" value="${esc(r.zap)}"></div></div>
-      <div><label for="r-mail">E-mail<span class="dica">É por aqui que você recebe a resposta do anfitrião.</span></label><input id="r-mail" type="email" autocomplete="off" required value="${esc(r.mail)}"></div>
+      <div><label for="r-mail">E-mail<span class="dica">É por aqui que você recebe o comprovante.</span></label><input id="r-mail" type="email" autocomplete="off" required value="${esc(r.mail)}"></div>
       ${contador('hosp', 'Hóspedes', r.hosp, 1, c.hosp, `Máximo de ${c.hosp}`)}
       <div><label for="r-rec">Recado para o anfitrião<span class="dica">Opcional. Exemplo: horário em que pretende chegar.</span></label><textarea id="r-rec">${esc(r.rec)}</textarea></div>
       <label class="marcar"><input type="checkbox" id="r-termo" required><span>Li e aceito o <button type="button" class="lk" style="padding:0" data-dlg="termoH">termo do hóspede</button>, com as regras da casa e de cancelamento.</span></label>
-      <div class="acoes"><button class="bt">Enviar pedido</button><span class="suave pequeno">Nada é cobrado agora.</span></div>
+      <div class="acoes"><button class="bt">Ir para o pagamento</button></div>
     </form>`;
-  if (r.passo === 1) corpo = `${topo('Pedido enviado')}
-    <div class="pilha"><p>O anfitrião tem até 24 horas para confirmar. Se ele não responder nesse prazo, o pedido é cancelado sozinho e você não paga nada.</p><p>Vamos avisar em <b>${esc(r.mail)}</b>. Não precisa deixar esta página aberta.</p>
-    <div class="simular"><p><b>Só no protótipo:</b> escolha a resposta do anfitrião.</p><button class="bt menor" data-resp="sim">Ele confirmou</button><button class="bt vazio menor" data-resp="nao">Ele recusou</button></div></div>`;
-  if (r.passo === -1) corpo = `<h1 tabindex="-1">O anfitrião não pôde confirmar</h1><div class="pilha" style="margin-top:18px"><p>A casa não está disponível nessas datas. Nada foi cobrado. Você pode escolher outros dias ou ver outra casa.</p><div class="acoes"><a class="bt" href="#/casa/${c.id}">Escolher outros dias</a><a class="bt vazio" href="#/">Ver outras casas</a></div></div>`;
-  if (r.passo === 2) corpo = `${topo('Pagar a reserva')}
-    <p style="margin-bottom:20px">O anfitrião confirmou suas datas. Escolha como prefere pagar.</p>
+  if (r.passo === -1) corpo = `<h1 tabindex="-1">Essas datas acabaram de ser ocupadas</h1><div class="pilha" style="margin-top:18px"><p>Alguém reservou a casa em outro site enquanto você escolhia. Nada foi cobrado. Você pode escolher outros dias ou ver outra casa.</p><div class="acoes"><a class="bt" href="#/casa/${c.id}">Escolher outros dias</a><a class="bt vazio" href="#/">Ver outras casas</a></div></div>`;
+  if (r.passo === 1) corpo = `${topo('Pagar a reserva')}
+    <p style="margin-bottom:20px">As datas ficam guardadas para você por 30 minutos. Escolha como prefere pagar.</p>
     <form class="formulario" id="f-pag">
       <div class="pilha" role="radiogroup" aria-label="Forma de pagamento">
         <label class="escolha"><input type="radio" name="pag" value="pix" ${r.pag === 'pix' ? 'checked' : ''}><span><b>Pix</b>${real(k.total)} à vista</span></label>
@@ -516,31 +552,31 @@ function telaReserva(c) {
       <div id="modo"></div>
       <p class="pequeno suave">O valor fica retido e só é repassado ao anfitrião depois da sua chegada.</p>
     </form>`;
-  if (r.passo === 3) corpo = `
+  if (r.passo === 2) corpo = `
     <div class="sucesso">${sol}<h1 tabindex="-1">Reserva confirmada</h1><p>${c.nome}, de ${curta(r.ini)} a ${curta(r.fim)}, para ${pl(r.hosp, 'pessoa', 'pessoas')}. O comprovante vai para ${esc(r.mail)}.</p></div>
     <section class="bloco" style="border:0"><h2>Seu anfitrião</h2><p><b>João, anfitrião de exemplo</b><br>WhatsApp: (43) 5555-0100<br>Endereço: Estrada da Represa, 100, ${c.cidade}, ${c.uf}</p></section>
     <section class="caixa"><h2 style="font-size:25px;margin-bottom:14px">Converse com o anfitrião</h2><ul class="conversa" id="msgs" aria-live="polite"></ul><form class="acoes" id="f-msg" style="flex-wrap:nowrap"><input id="msg" aria-label="Escreva sua mensagem" placeholder="Escreva sua mensagem" required style="margin:0"><button class="bt" style="flex:none">Enviar</button></form></section>
     <section class="bloco"><h2>Antes de viajar</h2><p>${mais(r.ini, -7) < HOJE ? 'Faltam menos de 7 dias para a chegada, então o cancelamento já tem multa.' : `Se cancelar até ${curta(mais(r.ini, -7))}, você recebe tudo de volta.`} Se tiver algum problema na chegada, fale com a Dusk.</p><div class="acoes" style="margin-top:14px"><button class="bt vazio" data-dlg="fale">Fale com a Dusk</button><a class="lk" href="#/">Voltar ao início</a></div></section>`;
-  $('main').innerHTML = `<div class="band" style="padding-top:20px"><div class="dentro">${r.passo < 3 ? `<a class="voltar" href="#/casa/${c.id}">‹ Voltar para a casa</a>` : ''}<div class="duas"><div>${corpo}</div>
-    <aside class="caixa preso" aria-label="Resumo da reserva"><div class="resumo-foto">${cena(c.cena, c.pal, 'Ilustração: ' + c.nome)}<div><h3>${c.nome}</h3><span class="suave">${c.cidade}, ${c.uf}</span></div></div><p style="margin-bottom:12px"><b>${curta(r.ini)} a ${curta(r.fim)}</b><br><span id="r-h">${pl(r.hosp, 'hóspede', 'hóspedes')}</span>${r.passo === 0 ? `. <a href="#/casa/${c.id}">Mudar datas</a>` : ''}</p>${linhas(c, r.ini, r.fim)}${r.passo === 3 && r.pag === 'cartao' && r.parc > 1 ? `<p class="pequeno suave" style="margin-top:10px">Pago em ${r.parc}x de ${real(parcela(k.total, r.parc))} no cartão.</p>` : ''}</aside></div></div></div>`;
+  $('main').innerHTML = `<div class="band" style="padding-top:20px"><div class="dentro">${r.passo < 2 ? `<a class="voltar" href="#/casa/${c.id}">‹ Voltar para a casa</a>` : ''}<div class="duas"><div>${corpo}</div>
+    <aside class="caixa preso" aria-label="Resumo da reserva"><div class="resumo-foto">${cena(c.cena, c.pal, 'Ilustração: ' + c.nome)}<div><h3>${c.nome}</h3><span class="suave">${c.cidade}, ${c.uf}</span></div></div><p style="margin-bottom:12px"><b>${curta(r.ini)} a ${curta(r.fim)}</b><br><span id="r-h">${pl(r.hosp, 'hóspede', 'hóspedes')}</span>${r.passo === 0 ? `. <a href="#/casa/${c.id}">Mudar datas</a>` : ''}</p>${linhas(c, r.ini, r.fim)}${r.passo === 2 && r.pag === 'cartao' && r.parc > 1 ? `<p class="pequeno suave" style="margin-top:10px">Pago em ${r.parc}x de ${real(parcela(k.total, r.parc))} no cartão.</p>` : ''}</aside></div></div></div>`;
   aoContar = (id, v) => { r.hosp = v; $('#r-h').textContent = pl(v, 'hóspede', 'hóspedes'); };
   const vai = p => { r.passo = p; telaReserva(c); chegou(); };
   if (r.passo === 0) {
     for (const [id, q] of [['r-nome', 'nome'], ['r-zap', 'zap'], ['r-mail', 'mail'], ['r-rec', 'rec']]) $('#' + id).oninput = e => { r[q] = e.target.value; };
     $('#f-pedido').onsubmit = e => { e.preventDefault(); vai(1); };
   }
-  $$('[data-resp]').forEach(b => b.onclick = () => vai(b.dataset.resp === 'sim' ? 2 : -1));
   if (r.passo === -1) { r.passo = 0; r.ini = r.fim = ''; }
-  if (r.passo === 2 && $('#modo')) {
+  if (r.passo === 1 && $('#modo')) {
     const modo = () => {
-      $('#modo').innerHTML = r.pag === 'pix' ? `<div class="resumo-foto" style="flex-wrap:wrap;margin:0"><div class="qr">O QR Code do Pix aparece aqui</div><div class="pilha" style="flex:1 1 220px"><p>Abra o aplicativo do seu banco, escolha Pix e aponte para o código. A confirmação chega em seguida.</p></div></div><div class="simular" style="margin-top:16px"><p><b>Só no protótipo:</b> nenhum pagamento é feito.</p><button class="bt menor">Simular Pix pago</button></div>`
-        : `<label for="parc">Número de parcelas</label><select id="parc">${Array.from({ length: 10 }, (_, i) => i + 1).map(n => { const v = parcela(k.total, n); return `<option value="${n}" ${r.parc === n ? 'selected' : ''}>${n}x de ${real(v)}${n > 1 ? ` (total ${real(cent(v * n))})` : ' sem acréscimo'}</option>`; }).join('')}</select><p class="pequeno suave" style="margin:8px 0 14px">Parcelas calculadas com uma taxa de exemplo. O valor real depende da empresa de pagamento.</p><p>Os dados do cartão são digitados na página segura da empresa de pagamento. A Dusk não vê nem guarda o número.</p><div style="margin-top:14px">${nota('A confirmar: quem paga o acréscimo do cartão?', 'Entendemos que é o hóspede, com a taxa somada nas parcelas.')}</div><div class="simular" style="margin-top:16px"><p><b>Só no protótipo:</b> nenhum pagamento é feito.</p><button class="bt menor">Simular cartão aprovado</button></div>`;
+      $('#modo').innerHTML = r.pag === 'pix' ? `<div class="resumo-foto" style="flex-wrap:wrap;margin:0"><div class="qr">O QR Code do Pix aparece aqui</div><div class="pilha" style="flex:1 1 220px"><p>Abra o aplicativo do seu banco, escolha Pix e aponte para o código. A confirmação chega em seguida.</p></div></div><div class="simular" style="margin-top:16px"><p><b>Só no protótipo:</b> nenhum pagamento é feito.</p><button class="bt menor">Simular Pix pago</button><button type="button" class="bt vazio menor" data-ocupou>Simular datas já ocupadas</button></div>`
+        : `<label for="parc">Número de parcelas</label><select id="parc">${Array.from({ length: 10 }, (_, i) => i + 1).map(n => { const v = parcela(k.total, n); return `<option value="${n}" ${r.parc === n ? 'selected' : ''}>${n}x de ${real(v)}${n > 1 ? ` (total ${real(cent(v * n))})` : ' sem acréscimo'}</option>`; }).join('')}</select><p class="pequeno suave" style="margin:8px 0 14px">Parcelas calculadas com uma taxa de exemplo. O valor real depende da empresa de pagamento.</p><p>Os dados do cartão são digitados na página segura da empresa de pagamento. A Dusk não vê nem guarda o número.</p><div style="margin-top:14px">${nota('A confirmar: quem paga o acréscimo do cartão?', 'Entendemos que é o hóspede, com a taxa somada nas parcelas.')}</div><div class="simular" style="margin-top:16px"><p><b>Só no protótipo:</b> nenhum pagamento é feito.</p><button class="bt menor">Simular cartão aprovado</button><button type="button" class="bt vazio menor" data-ocupou>Simular datas já ocupadas</button></div>`;
+      $('[data-ocupou]').onclick = () => vai(-1);
       if ($('#parc')) $('#parc').onchange = e => { r.parc = +e.target.value; };
     };
     $$('[name=pag]').forEach(i => i.onchange = () => { r.pag = i.value; modo(); }); modo();
-    $('#f-pag').onsubmit = e => { e.preventDefault(); vai(3); };
+    $('#f-pag').onsubmit = e => { e.preventDefault(); vai(2); };
   }
-  if (r.passo === 3) {
+  if (r.passo === 2) {
     const ms = () => { $('#msgs').innerHTML = `<li>Oi${r.nome ? ', ' + esc(r.nome.trim().split(' ')[0]) : ''}! Sua reserva está confirmada. Que horas vocês pretendem chegar?</li>` + r.msgs.map(m => `<li class="eu">${esc(m)}</li>`).join(''); }; ms();
     $('#f-msg').onsubmit = e => { e.preventDefault(); const v = $('#msg').value.trim(); if (v) { r.msgs.push(v); $('#msg').value = ''; ms(); } };
   }
@@ -557,7 +593,7 @@ function anuncie() {
   const T = [
     () => `<p>São seis passos curtos. Dá para voltar e corrigir quando quiser.</p>
       <div class="pilha" role="radiogroup" aria-label="Quem preenche o cadastro"><label class="escolha"><input type="radio" name="quem" data-h="quem" value="eu" ${h.quem === 'eu' ? 'checked' : ''}><span><b>Vou preencher agora</b>Tenha as fotos da casa no celular</span></label><label class="escolha"><input type="radio" name="quem" data-h="quem" value="larissa" ${h.quem === 'larissa' ? 'checked' : ''}><span><b>Quero ajuda da Larissa</b>Ela preenche com você, e você só confere e aceita</span></label></div>
-      <div class="dois">${campo('nome', 'Seu nome completo', 'required')}${campo('zap', 'WhatsApp com DDD', 'type="tel" inputmode="tel" required pattern="[0-9 \\(\\)+\\-]{10,}" title="Digite o número com DDD" placeholder="(43) 90000-0000"')}</div>${h.quem === 'eu' ? campo('mail', 'E-mail', 'type="email" required', 'Para receber os pedidos de reserva.') : ''}`,
+      <div class="dois">${campo('nome', 'Seu nome completo', 'required')}${campo('zap', 'WhatsApp com DDD', 'type="tel" inputmode="tel" required pattern="[0-9 \\(\\)+\\-]{10,}" title="Digite o número com DDD" placeholder="(43) 90000-0000"')}</div>${h.quem === 'eu' ? campo('mail', 'E-mail', 'type="email" required', 'Para receber os avisos de reserva.') : ''}`,
     () => `<div><span class="rot" style="margin-bottom:8px">Que tipo de lugar é?</span>${op('tipo', ['Casa', 'Chalé', 'Rancho', 'Chácara', 'Pousada'].map(x => [x, x]))}</div>
       ${campo('casa', 'Nome da casa', 'required maxlength="50" placeholder="Exemplo: Chalé da Vovó"', 'É o nome que aparece no anúncio.')}
       <div><span class="rot" style="margin-bottom:8px">Em qual cidade?</span>${op('cidade', CIDADES.map(x => [x, x]))}</div>
@@ -569,12 +605,14 @@ function anuncie() {
     () => `<label class="soltar"><input type="file" id="h-foto" accept="image/*" multiple><b style="font-size:19px">Escolher fotos</b><span class="dica">A primeira foto vira a capa do anúncio. As fotos não saem do seu aparelho neste protótipo.</span></label>
       ${h.fotos.length ? `<div class="fotos">${h.fotos.map((f, i) => `<figure>${f.url ? `<img src="${f.url}" alt="Foto ${i + 1}">` : cena(f.cena, f.pal, 'Ilustração de exemplo')}${i ? '' : '<figcaption>Capa</figcaption>'}<button type="button" data-tira="${i}" aria-label="Tirar foto ${i + 1}">Tirar</button></figure>`).join('')}</div>` : ''}
       <div class="simular"><p><b>Só no protótipo:</b> dá para continuar com imagens de exemplo.</p><button type="button" class="bt menor" id="exemplo">Usar fotos de exemplo</button></div>
-      <p id="faltafoto" role="alert" style="color:var(--sol2);font-weight:600" hidden>Coloque pelo menos uma foto para continuar.</p>`,
+      <p id="faltafoto" role="alert" style="color:var(--sol2);font-weight:600" hidden>Coloque pelo menos uma foto para continuar.</p>
+      <div><label for="h-video">Vídeo curto da casa<span class="dica">Opcional. Até 20 segundos, com o celular em pé, como os Reels. Cole o link do vídeo no Instagram ou no YouTube.</span></label><input id="h-video" data-h="video" type="url" inputmode="url" autocomplete="off" placeholder="https://www.instagram.com/reel/..." pattern="https://(www\\.|m\\.)?(instagram\\.com|youtube\\.com|youtu\\.be)/.+" title="Cole um link do Instagram ou do YouTube, começando com https://" value="${esc(h.video)}"></div>
+      <p>Não sabe colocar o link? Mande o vídeo para a Larissa pelo WhatsApp, e ela coloca no anúncio para você.</p>`,
     () => `<div class="dois">${valor('sem', 'Noite de domingo a quinta', 'Preço normal')}${valor('fds', 'Noite de sexta e sábado', 'Fim de semana')}${valor('fer', 'Noite de feriado', 'Ano Novo, Carnaval e outros')}${valor('limpeza', 'Limpeza', 'Cobrada uma vez. Coloque 0 se já estiver na diária', 0)}</div>
       <p>Depois da aprovação, você pode mudar o preço de qualquer dia no calendário.</p>
       <div class="calc"><p><b>Exemplo: um fim de semana, duas noites</b></p><dl id="ganho"></dl></div>`,
-    () => `<div class="dois" style="align-items:center"><div class="casa"><div class="foto" id="previa">${capaH()}</div></div><div><h3 style="font-size:27px">${esc(h.casa) || 'Sua casa'}</h3><p class="suave">${esc(h.cidade)}. ${esc(h.tipo)} para até ${h.hosp} pessoas</p><p class="preco">a partir de <b>${real(Math.min(+h.sem, +h.fds, +h.fer))}</b> por noite</p><p class="suave" style="margin-top:8px">${pl(h.quartos, 'quarto', 'quartos')}, ${pl(h.banh, 'banheiro', 'banheiros')}${h.itens.size ? '. ' + [...h.itens].map(i => NOMES[i]).join(', ') : ''}</p></div></div>
-      <div class="caixa pilha"><h3>O que você combina com a Dusk</h3><ul style="margin:0;padding-left:20px;display:grid;gap:8px"><li>A comissão é de 10% sobre a diária. A limpeza fica toda com você.</li><li>O dinheiro é repassado depois da chegada do hóspede.</li><li>Você responde os pedidos em até 24 horas.</li><li>Se alugar por fora, você bloqueia os dias no site.</li></ul></div>
+    () => `<div class="dois" style="align-items:center"><div class="casa"><div class="foto" id="previa">${capaH()}</div></div><div><h3 style="font-size:27px">${esc(h.casa) || 'Sua casa'}</h3><p class="suave">${esc(h.cidade)}. ${esc(h.tipo)} para até ${h.hosp} pessoas</p><p class="preco">a partir de <b>${real(Math.min(+h.sem, +h.fds, +h.fer))}</b> por noite</p><p class="suave" style="margin-top:8px">${pl(h.quartos, 'quarto', 'quartos')}, ${pl(h.banh, 'banheiro', 'banheiros')}${h.itens.size ? '. ' + [...h.itens].map(i => NOMES[i]).join(', ') : ''}</p>${h.video ? '<p style="margin-top:8px"><b>Com vídeo curto</b></p>' : ''}</div></div>
+      <div class="caixa pilha"><h3>O que você combina com a Dusk</h3><ul style="margin:0;padding-left:20px;display:grid;gap:8px"><li>A comissão é de 10% sobre a diária. A limpeza fica toda com você.</li><li>O dinheiro é repassado depois da chegada do hóspede.</li><li>A reserva é confirmada na hora, sem você precisar responder.</li><li>Se alugar por fora, você bloqueia os dias no site na mesma hora.</li></ul></div>
       <label class="marcar"><input type="checkbox" required><span>Li e aceito o <button type="button" class="lk" style="padding:0" data-dlg="termoA">termo do anfitrião</button>.</span></label>`
   ];
   const fim = p === 6, ajuda = p === 7;
@@ -606,8 +644,8 @@ const fecha = '<div><button class="bt" data-fecha>Entendi</button></div>';
 const exemploTermo = '<p class="pequeno suave">Resumo de exemplo. O texto final será escrito com apoio de um advogado.</p>';
 const DLG = {
   fale: () => `<div class="pessoa"><div class="retrato" aria-hidden="true">L</div><div><h2>Fale com a Dusk</h2><p class="suave">Larissa, da Dusk Hospedagens</p></div></div><p>Dúvida sobre uma casa, ajuda com o cadastro ou dica de passeio? Chame no WhatsApp.</p><p><b>(43) 5555-0199</b> <span class="suave">número de exemplo</span></p><div class="acoes"><button class="bt" data-fecha>Fechar</button></div>`,
-  termoH: () => `<h2>Termo do hóspede</h2>${exemploTermo}<ul><li>O pagamento só é feito depois que o anfitrião confirma.</li><li>Cancelamento com devolução total até 7 dias antes da chegada. Depois, há multa.</li><li>O número de pessoas não pode passar do limite da casa.</li><li>Estragos causados durante a estadia são de responsabilidade do hóspede.</li></ul>${nota('Atenção com a regra dos 7 dias', 'O Código de Defesa do Consumidor também dá 7 dias para desistir de compra feita pela internet. O advogado precisa ver como as duas regras se encaixam.')}${fecha}`,
-  termoA: () => `<h2>Termo do anfitrião</h2>${exemploTermo}<ul><li>A comissão da Dusk é de 10% sobre a diária.</li><li>A taxa do Pix sai da parte do anfitrião.</li><li>O repasse acontece depois da chegada do hóspede.</li><li>O anfitrião mantém o calendário em dia e bloqueia o que alugar por fora.</li><li>As fotos e as informações da casa precisam ser verdadeiras.</li></ul>${fecha}`
+  termoH: () => `<h2>Termo do hóspede</h2>${exemploTermo}<ul><li>A reserva é confirmada quando o pagamento é aprovado.</li><li>Cancelamento com devolução total até 7 dias antes da chegada. Depois, há multa.</li><li>O número de pessoas não pode passar do limite da casa.</li><li>Estragos causados durante a estadia são de responsabilidade do hóspede.</li></ul>${nota('Atenção com a regra dos 7 dias', 'O Código de Defesa do Consumidor também dá 7 dias para desistir de compra feita pela internet. O advogado precisa ver como as duas regras se encaixam.')}${fecha}`,
+  termoA: () => `<h2>Termo do anfitrião</h2>${exemploTermo}<ul><li>A comissão da Dusk é de 10% sobre a diária.</li><li>A taxa do Pix sai da parte do anfitrião.</li><li>O repasse acontece depois da chegada do hóspede.</li><li>A reserva é confirmada na hora, sem consulta ao anfitrião.</li><li>O anfitrião bloqueia na mesma hora os dias que alugar por fora. Quando receber reserva pela Dusk, bloqueia os dias nos outros sites.</li><li>As fotos e as informações da casa precisam ser verdadeiras.</li></ul>${fecha}`
 };
 function abre(html, larga) { const d = $('dialog'); d.className = larga ? 'larga' : ''; d.innerHTML = `<div class="dlg">${html}</div>`; if (!d.open) d.showModal(); }
 
@@ -626,13 +664,20 @@ document.addEventListener('click', e => {
   const d = b.dataset;
   if (d.dlg) abre(DLG[d.dlg]());
   if ('fecha' in d) $('dialog').close();
-  if (d.foto) { const [t, p, n] = d.foto.split('|'); abre(`<h2>${n}</h2><div style="border-radius:12px;overflow:hidden">${cena(t, p, 'Ilustração: ' + n)}</div><div class="acoes"><button class="bt" data-fecha>Fechar</button><span class="suave pequeno">No site final, aqui entra a foto real.</span></div>`, true); }
+  if (d.ver) visor(CASAS.find(x => x.id === location.hash.split('/')[2]), +d.ver);
+  if (d.passa) mostra(V.i + +d.passa);
+  if ('pausa' in d) b.textContent = $('#video').classList.toggle('pausa') ? 'Assistir' : 'Pausar';
   if (d.ir) $('#' + d.ir).scrollIntoView({ behavior: 'smooth' });
   if (d.conta) { const o = $('#' + d.conta), v = Math.min(+d.max, Math.max(+d.min, +o.textContent + +d.v)); o.textContent = v; aoContar(d.conta, v); }
   if (d.filtro) { const on = !B.itens.has(d.filtro); on ? B.itens.add(d.filtro) : B.itens.delete(d.filtro); b.setAttribute('aria-pressed', on); lista(); }
   if ('limpar' in d) { Object.assign(B, { cidade: '', ini: '', fim: '', hosp: 2 }); B.itens.clear(); inicio(); $('#casas').scrollIntoView(); }
   if (d.secao) { if (location.hash.length > 2) { location.hash = '#/'; setTimeout(() => $('#' + d.secao).scrollIntoView(), 60); } else $('#' + d.secao).scrollIntoView({ behavior: 'smooth' }); }
 });
+const noVisor = () => $('dialog').open && $('#palco');
+document.addEventListener('keydown', e => { const n = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (n && noVisor()) { e.preventDefault(); mostra(V.i + n); } });
+let dedo = null;
+$('dialog').addEventListener('touchstart', e => { dedo = noVisor() && e.touches.length === 1 && e.target.closest('#palco') ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+$('dialog').addEventListener('touchend', e => { if (!dedo) return; const x = e.changedTouches[0].clientX - dedo[0], y = e.changedTouches[0].clientY - dedo[1]; dedo = null; if (Math.abs(x) > 45 && Math.abs(x) > Math.abs(y) * 1.5) mostra(V.i + (x < 0 ? 1 : -1)); }, { passive: true });
 $$('.lugar-sol').forEach(x => x.outerHTML = sol);
 addEventListener('hashchange', rota); rota(true);
 
