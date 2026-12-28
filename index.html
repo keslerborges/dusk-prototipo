@@ -390,7 +390,7 @@ function mostra(n) {
 }
 function visor(c, n) {
   V = { c, i: n };
-  abre(`<h2>${c.nome}</h2><div class="palco" id="palco"><div></div><button type="button" class="seta ant" data-passa="-1" aria-label="Anterior">‹</button><button type="button" class="seta prox" data-passa="1" aria-label="Próxima">›</button></div><div class="acoes" style="justify-content:space-between;flex-wrap:nowrap"><b id="conta-foto" aria-live="polite"></b><button class="bt menor" style="flex:none" data-fecha>Fechar</button></div><p class="suave pequeno">Imagens de exemplo. No site final entram as fotos e o vídeo reais da casa, de até 20 segundos.</p>`, true);
+  abre(`<h2>${c.nome}</h2><div class="palco" id="palco"><div></div><button type="button" class="seta ant" data-passa="-1" aria-label="Anterior">‹</button><button type="button" class="seta prox" data-passa="1" aria-label="Próxima">›</button></div><div class="acoes" style="justify-content:space-between;flex-wrap:nowrap"><b id="conta-foto" aria-live="polite"></b><button class="bt menor" style="flex:none" data-fecha>Fechar</button></div><p class="suave pequeno">Imagens de exemplo. No site final entram as fotos e o vídeo reais da casa.</p>`, true);
   mostra(n); $('.seta.prox').focus();
 }
 
@@ -606,7 +606,7 @@ function anuncie() {
       ${h.fotos.length ? `<div class="fotos">${h.fotos.map((f, i) => `<figure>${f.url ? `<img src="${f.url}" alt="Foto ${i + 1}">` : cena(f.cena, f.pal, 'Ilustração de exemplo')}${i ? '' : '<figcaption>Capa</figcaption>'}<button type="button" data-tira="${i}" aria-label="Tirar foto ${i + 1}">Tirar</button></figure>`).join('')}</div>` : ''}
       <div class="simular"><p><b>Só no protótipo:</b> dá para continuar com imagens de exemplo.</p><button type="button" class="bt menor" id="exemplo">Usar fotos de exemplo</button></div>
       <p id="faltafoto" role="alert" style="color:var(--sol2);font-weight:600" hidden>Coloque pelo menos uma foto para continuar.</p>
-      <div><label for="h-video">Vídeo curto da casa<span class="dica">Opcional. Até 20 segundos, com o celular em pé, como os Reels. Cole o link do vídeo no Instagram ou no YouTube.</span></label><input id="h-video" data-h="video" type="url" inputmode="url" autocomplete="off" placeholder="https://www.instagram.com/reel/..." pattern="https://(www\\.|m\\.)?(instagram\\.com|youtube\\.com|youtu\\.be)/.+" title="Cole um link do Instagram ou do YouTube, começando com https://" value="${esc(h.video)}"></div>
+      <div><label for="h-video">Vídeo curto da casa<span class="dica">Opcional. De preferência curto, com o celular em pé, como os Reels. Cole o link do vídeo no Instagram ou no YouTube.</span></label><input id="h-video" data-h="video" type="url" inputmode="url" autocomplete="off" placeholder="https://www.instagram.com/reel/..." pattern="https://(www\\.|m\\.)?(instagram\\.com|youtube\\.com|youtu\\.be)/.+" title="Cole um link do Instagram ou do YouTube, começando com https://" value="${esc(h.video)}"></div>
       <p>Não sabe colocar o link? Mande o vídeo para a Larissa pelo WhatsApp, e ela coloca no anúncio para você.</p>`,
     () => `<div class="dois">${valor('sem', 'Noite de domingo a quinta', 'Preço normal')}${valor('fds', 'Noite de sexta e sábado', 'Fim de semana')}${valor('fer', 'Noite de feriado', 'Ano Novo, Carnaval e outros')}${valor('limpeza', 'Limpeza', 'Cobrada uma vez. Coloque 0 se já estiver na diária', 0)}</div>
       <p>Depois da aprovação, você pode mudar o preço de qualquer dia no calendário.</p>
